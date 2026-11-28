@@ -60,7 +60,7 @@ wheels = [
 
 [[package]]
 name = "camelot-py"
-version = "2.0.0"
+version = "2.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -73,9 +73,9 @@ dependencies = [
     { name = "pypdfium2" },
     { name = "tabulate" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4d/6c/3b6057077feb802ce6ef4e2ebd11a50c12b7065aeb946cc0d9296d195246/camelot_py-2.0.0.tar.gz", hash = "sha256:e96891d30707b3e2f1c08cb7ae15eea67abe72485ca92c7025b6308ba37bd3cd", size = 140937, upload-time = "2026-06-04T16:31:28.8Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/eb/90/ad3baeb15344a1d8fe1d14d84b6766fb9516c13c1f6da7dd39c5325d1ca7/camelot_py-2.2.0.tar.gz", hash = "sha256:840cfe44ab2b5dc6b4360d28de55a2fbd6802ab18d12515cfbfc7596cf5547ff", size = 145176, upload-time = "2026-11-21T19:25:46.02Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ce/30/e220f65dda2cea102f538ae64f29d6a7a96884cc0ec2d286adf7d2c9dd3d/camelot_py-2.0.0-py3-none-any.whl", hash = "sha256:c2c6c7e4b0cb422b8050624c1d54026a8b3af1d86b7d7951eddeb18854fbcfb6", size = 113176, upload-time = "2026-06-04T16:31:27.422Z" },
+    { url = "https://files.pythonhosted.org/packages/6b/f2/88dda12727f9299fa6de3b0e90feb2fd1d6cdb6b0d52bcf5ce97ce227d7a/camelot_py-2.2.0-py3-none-any.whl", hash = "sha256:dab3d50d99d502d9553c5c62d1014f4be3af10d0a7d81885e6dade8b305e0ad9", size = 115132, upload-time = "2026-11-21T19:25:44.662Z" },
 ]
 
 [[package]]
