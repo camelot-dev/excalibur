@@ -92,6 +92,8 @@ $ docker run -p 7860:7860 excalibur
 
 Then open http://localhost:7860. Uploads live inside the container, so they are gone when it is removed.
 
+You can also deploy it in one click with [ZopDay](https://zop.dev/zopday/app/deploy?repo=https://github.com/camelot-dev/excalibur&name=excalibur&port=7860&env=EXCALIBUR_HOME%3D%2Fhome%2Fuser%2Fexcalibur&env=EXCALIBUR_CONFIG%3D%2Fhome%2Fuser%2Fexcalibur%2Fexcalibur.cfg&env=EXCALIBUR_WEB_PORT%3D7860&utm_source=github&utm_medium=one_click&utm_content=excalibur), to managed ZopCloud or to your own AWS or GCP account. ZopDay builds the same Dockerfile from this repository.
+
 ## Documentation
 
 Fantastic documentation is available at [http://excalibur-py.readthedocs.io/](http://excalibur-py.readthedocs.io/).
