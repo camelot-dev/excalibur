@@ -90,6 +90,7 @@ This part of the documentation focuses on instructions to get you up and running
 
    user/intro
    user/install
+   user/configuration
    user/howto
    user/usage
    user/faq
