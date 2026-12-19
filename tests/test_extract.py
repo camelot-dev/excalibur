@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import zipfile
 from io import BytesIO
 
 import pytest
@@ -8,6 +9,7 @@ from pypdf import PdfWriter
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate
+from reportlab.platypus import Spacer
 from reportlab.platypus import Table
 from reportlab.platypus import TableStyle
 
@@ -170,17 +172,51 @@ _LATTICE_RULE = {
 
 
 @pytest.mark.parametrize(
-    "fmt,magic",
-    [("CSV", b"PK"), ("JSON", b"PK"), ("HTML", b"PK"), ("Excel", b"PK")],
+    "fmt,magic,ext",
+    [
+        ("CSV", b"Item", ".csv"),
+        ("JSON", b"[", ".json"),
+        ("HTML", b"<table", ".html"),
+        ("Excel", b"PK", ".xlsx"),
+    ],
 )
-def test_download_every_format(client, fmt, magic):
+def test_download_every_format(client, fmt, magic, ext):
     # Excel used to 500: it is written as a plain .xlsx, not a .zip (#196).
+    # With a single table the file itself is sent, not a zip holding it (#135).
     file_id = _upload(client, _table_pdf(), "table.pdf")
     try:
         job_id = _start_job(client, file_id, _LATTICE_RULE)
         response = client.post("/download", data={"job_id": job_id, "format": fmt})
         assert response.status_code == 200
-        assert response.data.startswith(magic)
+        assert response.data.lstrip(b'"').startswith(magic)
+        disposition = response.headers["Content-Disposition"]
+        assert disposition.startswith("attachment")
+        assert disposition.rstrip('"').endswith(ext)
+    finally:
+        _remove_upload(file_id)
+
+
+def _two_tables_pdf():
+    buffer = BytesIO()
+    document = SimpleDocTemplate(buffer, pagesize=letter)
+    style = TableStyle([("GRID", (0, 0), (-1, -1), 1, colors.black)])
+    first = Table([["A", "B"], ["1", "2"]], colWidths=[120, 120])
+    second = Table([["C", "D"], ["3", "4"]], colWidths=[120, 120])
+    first.setStyle(style)
+    second.setStyle(style)
+    document.build([first, Spacer(1, 200), second])
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize("fmt", ["CSV", "JSON", "HTML"])
+def test_download_several_tables_is_a_zip(client, fmt):
+    file_id = _upload(client, _two_tables_pdf(), "two.pdf")
+    try:
+        job_id = _start_job(client, file_id, _LATTICE_RULE)
+        response = client.post("/download", data={"job_id": job_id, "format": fmt})
+        assert response.status_code == 200
+        with zipfile.ZipFile(BytesIO(response.data)) as archive:
+            assert len(archive.namelist()) == 2
     finally:
         _remove_upload(file_id)
 
