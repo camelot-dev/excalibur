@@ -40,6 +40,7 @@ Homepage = "https://github.com/camelot-dev/excalibur"
 Repository = "https://github.com/camelot-dev/excalibur"
 Documentation = "https://excalibur-py.readthedocs.io/"
 Changelog = "https://github.com/camelot-dev/excalibur/releases"
+Funding = "https://opencollective.com/excalibur"
 
 [project.optional-dependencies]
 dev = [
