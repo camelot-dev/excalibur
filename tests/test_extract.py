@@ -226,3 +226,29 @@ def test_extract_error_is_shown_instead_of_processing(client):
         assert b"data-processing" not in job.data
     finally:
         _remove_upload(file_id)
+
+
+@pytest.mark.parametrize(
+    "fmt", ["../../leaked", "../../leaked/", "csv/../../../leaked", "nope"]
+)
+def test_download_rejects_unknown_format(client, fmt):
+    # `format` used to be joined into the path unchecked, so a crafted value
+    # served any *.zip / *.xlsx from outside the job directory.
+    leaked = os.path.join(os.path.dirname(conf.PDFS_FOLDER), "leaked")
+    os.makedirs(leaked, exist_ok=True)
+    with open(os.path.join(leaked, "secret.zip"), "wb") as fh:
+        fh.write(b"PK-secret")
+    file_id = _upload(client, _table_pdf(), "table.pdf")
+    try:
+        job_id = _start_job(client, file_id, _LATTICE_RULE)
+        response = client.post("/download", data={"job_id": job_id, "format": fmt})
+        assert response.status_code == 400
+        assert b"PK-secret" not in response.data
+    finally:
+        _remove_upload(file_id)
+        shutil.rmtree(leaked, ignore_errors=True)
+
+
+def test_download_unknown_job_is_404(client):
+    response = client.post("/download", data={"job_id": "nope", "format": "csv"})
+    assert response.status_code == 404

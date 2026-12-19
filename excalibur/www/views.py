@@ -262,16 +262,25 @@ def jobs(job_id):
     return jsonify(job_id=job_id)
 
 
+_DOWNLOAD_FORMATS = ("csv", "excel", "json", "html")
+
+
 @views.route("/download", methods=["POST"])
 def download():
     job_id = request.form["job_id"]
-    f = request.form["format"]
+    f = request.form["format"].lower()
+    # `format` is joined into a filesystem path below, so only accept the
+    # export directories excalibur itself writes.
+    if f not in _DOWNLOAD_FORMATS:
+        abort(400)
 
     session = Session()
     job = session.query(Job).filter(Job.job_id == job_id).first()
     session.close()
+    if job is None or job.datapath is None:
+        abort(404)
 
-    datapath = os.path.join(job.datapath, f.lower())
+    datapath = os.path.join(job.datapath, f)
     # Excel is written as a single .xlsx (one sheet per table); the other
     # formats are zipped. No file means no tables were found.
     matches = glob.glob(os.path.join(datapath, "*.zip")) or glob.glob(
