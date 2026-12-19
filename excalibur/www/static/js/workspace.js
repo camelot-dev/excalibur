@@ -296,6 +296,13 @@ const resetColumnSeparators = function () {
   });
 };
 
+// "Clear selections" removes the column separators too, not just the
+// table areas (#21).
+const clearSelections = function () {
+  resetTableAreas();
+  resetColumnSeparators();
+};
+
 // flavor select
 
 const onFlavorChange = function () {
