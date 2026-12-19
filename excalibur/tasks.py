@@ -15,16 +15,11 @@ from .models import Job
 from .models import Rule
 from .settings import Session
 from .utils.file import mkdirs
+from .utils.rule import read_pdf_kwargs
 from .utils.task import get_file_dim
 from .utils.task import get_image_dim
 from .utils.task import get_pages
 from .utils.task import save_page
-
-# Camelot 2 renamed the stream tolerances. The web UI still posts the old names.
-_LEGACY_KWARGS = {
-    "row_close_tol": "row_tol",
-    "col_close_tol": "column_tol",
-}
 
 
 def _error_message(exc):
@@ -129,23 +124,10 @@ def extract(job_id):
         file = session.query(File).filter(File.file_id == job.file_id).first()
 
         rule_options = json.loads(rule.rule_options)
-        flavor = rule_options.pop("flavor")
-        pages = rule_options.pop("pages")
 
         tables = []
         filepaths = json.loads(file.filepaths)
-        for p in pages:
-            kwargs = dict(pages[p])
-            kwargs.update(rule_options)
-            kwargs["flavor"] = flavor.lower()
-            if kwargs["flavor"] == "lattice":
-                kwargs.pop("columns", None)
-            kwargs = {
-                _LEGACY_KWARGS.get(key, key): value
-                for key, value in kwargs.items()
-                if value is not None
-            }
-
+        for p, kwargs in read_pdf_kwargs(rule_options):
             t = camelot.read_pdf(filepaths[p], **kwargs)
             for _t in t:
                 _t.page = int(p)

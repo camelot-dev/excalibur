@@ -63,6 +63,23 @@ Now you can view all the extracted tables and download them in CSV, Excel, JSON 
     :scale: 40%
     :align: center
 
+Reuse a rule on many PDFs
+-------------------------
+
+Each "View and Download Data" saves its table areas, columns and settings as a rule. You can download a rule as JSON from the Rules page and apply it to many PDFs from the command line, without the web interface::
+
+    $ excalibur extract --rule rule.json --format csv --output tables/ reports/
+
+``PATHS`` can be PDF files or directories; a directory contributes the PDFs directly inside it. Every page listed in the rule is read from each PDF with the rule's flavor, table areas and columns, so this works best on PDFs laid out like the one the rule was made on. The tables of ``report.pdf`` are written to the output directory as ``report-page-1-table-1.csv`` and so on (one workbook, ``report.xlsx``, for ``--format excel``).
+
+Options:
+
+- ``--format``: ``csv`` (default), ``excel``, ``json``, ``html``, ``markdown`` or ``sqlite``
+- ``--output``: the directory to write to (default: the current directory)
+- ``--jobs``: the number of PDFs to process in parallel (default: 1)
+
+A PDF that fails (for example because it has fewer pages than the rule) is reported and skipped, the others are still processed, and the command exits with status 1.
+
 ----
 
 To know more about how **Lattice** and **Stream** work, check out Camelot's `how it works`_ documentation.

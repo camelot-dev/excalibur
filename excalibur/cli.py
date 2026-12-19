@@ -86,3 +86,69 @@ def worker(*args, **kwargs):
 @click.option("-id", "--uuid")
 def run(*args, **kwargs):
     _run(kwargs["task"], kwargs["uuid"])
+
+
+@cli.command("extract")
+@click.option(
+    "-r",
+    "--rule",
+    "rule_path",
+    required=True,
+    type=click.Path(exists=True, dir_okay=False),
+    help="Rule file, as downloaded from the Rules page.",
+)
+@click.option(
+    "-f",
+    "--format",
+    "fmt",
+    type=click.Choice(["csv", "excel", "json", "html", "markdown", "sqlite"]),
+    default="csv",
+    show_default=True,
+    help="Output format.",
+)
+@click.option(
+    "-o",
+    "--output",
+    type=click.Path(file_okay=False),
+    default=".",
+    show_default=True,
+    help="Directory to write the tables to.",
+)
+@click.option(
+    "-j",
+    "--jobs",
+    type=click.IntRange(min=1),
+    default=1,
+    show_default=True,
+    help="Number of PDFs to process in parallel.",
+)
+@click.argument("paths", nargs=-1, required=True, type=click.Path(exists=True))
+def extract_command(rule_path, fmt, output, jobs, paths):
+    """Extract tables from many PDFs with a saved rule.
+
+    PATHS are PDF files or directories of PDFs. Each page in the rule is
+    read from every PDF with that rule's flavor, table areas and columns,
+    and the tables of each PDF are written to OUTPUT as <name>.<format>
+    (one file per table for csv, json, html and markdown).
+    """
+    from .batch import extract_all
+    from .batch import find_pdfs
+    from .batch import load_rule
+
+    try:
+        rule = load_rule(rule_path)
+    except ValueError as exc:
+        raise click.BadParameter(str(exc), param_hint="--rule") from exc
+    pdfs = find_pdfs(paths)
+    if not pdfs:
+        raise click.UsageError("No PDF files found.")
+
+    failed = 0
+    for pdf, n_tables, error in extract_all(pdfs, rule, fmt, output, jobs=jobs):
+        if error:
+            failed += 1
+            click.echo(f"{pdf}: failed: {error}", err=True)
+        else:
+            click.echo(f"{pdf}: {n_tables} table(s)")
+    if failed:
+        raise click.exceptions.Exit(1)
