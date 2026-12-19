@@ -4,6 +4,8 @@ import json
 import os
 import re
 import sys
+import zipfile
+from io import BytesIO
 
 import pandas as pd
 from flask import Blueprint
@@ -12,6 +14,7 @@ from flask import jsonify
 from flask import redirect
 from flask import render_template
 from flask import request
+from flask import send_file
 from flask import send_from_directory
 from flask import url_for
 from werkzeug.utils import secure_filename
@@ -288,6 +291,17 @@ def download():
     )
     if not matches:
         abort(404)
+
+    if matches[0].endswith(".zip"):
+        # One table: send the file itself rather than a zip holding it (#135).
+        with zipfile.ZipFile(matches[0]) as archive:
+            members = archive.namelist()
+            if len(members) == 1:
+                return send_file(
+                    BytesIO(archive.read(members[0])),
+                    as_attachment=True,
+                    download_name=os.path.basename(members[0]),
+                )
 
     directory = os.path.join(os.getcwd(), datapath)
     filename = os.path.basename(matches[0])
