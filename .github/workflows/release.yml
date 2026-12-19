@@ -78,26 +78,22 @@ jobs:
       - name: Create GitHub Release
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        # Publish the release-drafter draft under this tag; fall back to
-        # GitHub's generated notes when there is no draft.
+        # Releases are immutable once published, so attach the dists and
+        # their Sigstore bundles while the release is still a draft, then
+        # publish it. Use the release-drafter draft when there is one,
+        # otherwise a new draft with GitHub's generated notes.
         run: |
           draft_id=$(gh api "repos/$GITHUB_REPOSITORY/releases" \
             --jq '[.[] | select(.draft)][0].id // empty')
           if [ -n "$draft_id" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$draft_id" \
               -f tag_name="$GITHUB_REF_NAME" -f name="$GITHUB_REF_NAME" \
-              -F draft=false > /dev/null
+              -F draft=true > /dev/null
           else
-            gh release create "$GITHUB_REF_NAME" \
+            gh release create "$GITHUB_REF_NAME" --draft \
               --repo "$GITHUB_REPOSITORY" --generate-notes
           fi
-      - name: Upload artifact signatures to GitHub Release
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        # Upload to GitHub Release using the `gh` CLI.
-        # `dist/` contains the built packages, and the
-        # sigstore-produced signatures and certificates.
-        run: >-
-          gh release upload
-          "$GITHUB_REF_NAME" dist/**
-          --repo "$GITHUB_REPOSITORY"
+          gh release upload "$GITHUB_REF_NAME" dist/** \
+            --repo "$GITHUB_REPOSITORY"
+          gh release edit "$GITHUB_REF_NAME" --draft=false \
+            --repo "$GITHUB_REPOSITORY"
