@@ -138,7 +138,7 @@ This project is licensed under the MIT License, see the [LICENSE](https://github
 
 ## Support the development
 
-You can support our work on Excalibur with a one-time or monthly donation [on OpenCollective](https://opencollective.com/excalibur). Organizations who use Excalibur can also sponsor the project for an acknowledgement on [our official site](https://www.tryexcalibur.com/) and this README.
+You can support our work on Excalibur with a one-time or monthly donation [on OpenCollective](https://opencollective.com/excalibur). Organizations who use Excalibur can also sponsor the project for an acknowledgement on [the documentation site](https://excalibur-py.readthedocs.io/) and this README.
 
 Special thanks to all the users and organizations that support Excalibur!
 
