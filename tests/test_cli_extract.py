@@ -46,6 +46,28 @@ def _rule(tmp_path, rule=LATTICE_RULE):
     return str(path)
 
 
+@pytest.mark.parametrize("jobs", [1, 2])
+def test_extract_rejects_colliding_outputs_before_starting(tmp_path, monkeypatch, jobs):
+    def unexpected_extract(*args, **kwargs):
+        pytest.fail("extraction started before checking output names")
+
+    monkeypatch.setattr("excalibur.batch.extract_all", unexpected_extract)
+    paths = []
+    for name in ("first", "second"):
+        directory = tmp_path / name
+        directory.mkdir()
+        (directory / "report.pdf").touch()
+        paths.append(str(directory))
+
+    result = CliRunner().invoke(
+        cli, ["extract", "-r", _rule(tmp_path), "-j", str(jobs), *paths]
+    )
+
+    assert result.exit_code == 2
+    for path in paths:
+        assert os.path.join(path, "report.pdf") in result.output
+
+
 def test_extract_directory_of_pdfs_to_csv(tmp_path):
     pdfs = tmp_path / "pdfs"
     pdfs.mkdir()

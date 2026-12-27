@@ -143,6 +143,17 @@ def extract_command(rule_path, fmt, output, jobs, paths):
     if not pdfs:
         raise click.UsageError("No PDF files found.")
 
+    # All tables share one output directory, even for PDFs in different folders.
+    sources = {}
+    for pdf in pdfs:
+        stem = os.path.normcase(os.path.splitext(os.path.basename(pdf))[0])
+        if stem in sources:
+            raise click.UsageError(
+                f"{sources[stem]} and {pdf} would write to the same output. "
+                "Rename one PDF or extract them to separate directories."
+            )
+        sources[stem] = pdf
+
     failed = 0
     for pdf, n_tables, error in extract_all(pdfs, rule, fmt, output, jobs=jobs):
         if error:
