@@ -56,14 +56,15 @@ def webserver(*args, **kwargs):
         "EXCALIBUR_WEB_HOST", conf.get("webserver", "web_server_host")
     )
 
+    app = create_app(conf)
+
     # https://stackoverflow.com/a/54235461/2780127
     def open_browser():
-        click.launch(f"http://127.0.0.1:{port}")
+        click.launch(f"http://127.0.0.1:{port}{app.config['WEB_SERVER_SUBPATH']}/")
 
     if host in ("127.0.0.1", "localhost", "::1"):
         Timer(1, open_browser).start()
 
-    app = create_app(conf)
     app.run(port=port, host=host, use_reloader=False)
 
 

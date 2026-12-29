@@ -36,16 +36,16 @@
 
     <nav class="navbar navbar-expand-md fixed-top primary-bg" data-bs-theme="dark">
       <div class="container-fluid">
-        <a class="navbar-brand" href="/"><img src="{{ url_for('static', filename='img/excalibur-logo-64.png') }}" alt="">Excalibur</a>
+        <a class="navbar-brand" href="{{ url_for('views.index') }}"><img src="{{ url_for('static', filename='img/excalibur-logo-64.png') }}" alt="">Excalibur</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarsExampleDefault" aria-controls="navbarsExampleDefault" aria-expanded="false" aria-label="Toggle navigation">
           <span class="navbar-toggler-icon"></span>
         </button>
 
         <!-- http://jinja.pocoo.org/docs/2.10/tricks/#highlighting-active-menu-items -->
         {% set navigation_bar = [
-            ('/files', 'files', 'Files'),
-            ('/rules', 'rules', 'Rules'),
-            ('/jobs', 'jobs', 'Jobs')
+            (url_for('views.files'), 'files', 'Files'),
+            (url_for('views.rules'), 'rules', 'Rules'),
+            (url_for('views.jobs'), 'jobs', 'Jobs')
         ] -%}
         {% set active_page = active_page|default('files') -%}
         <div class="collapse navbar-collapse" id="navbarsExampleDefault">
@@ -81,6 +81,7 @@
     <script type="text/javascript" src="{{ url_for('static', filename='js/vendor/jquery-3.7.1.min.js') }}"></script>
     <script type="text/javascript" src="{{ url_for('static', filename='js/vendor/bootstrap.bundle.min.js') }}"></script>
     <script type="text/javascript" src="{{ url_for('static', filename='js/poll.js') }}"></script>
+    <script>const appRoot = {{ url_for('views.index')|tojson }};</script>
     {% block javascript %}{% endblock %}
   </body>
 </html>
