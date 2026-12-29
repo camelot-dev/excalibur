@@ -72,7 +72,6 @@ const getColumnSeparators = function (page, selectedSeparators) {
 
 const onSavedRuleClick = function (e) {
   const rule_id = e.getAttribute('data-rule-id');
-  globalRuleId = rule_id;
   $.ajax({
     url: '/rules/{0}'.format(rule_id),
     type: 'GET',
@@ -81,14 +80,23 @@ const onSavedRuleClick = function (e) {
         console.log(data['message']);
       } else {
         const ruleOptions = data['rule_options'];
+        const pages = Object.keys(ruleOptions['pages']);
+        $('.include-page').val(pages);
+        $('#only-with-areas').prop('checked', false);
+        // A rule from a different PDF can refer to pages not in this preview.
+        const matched = $('.include-page:checked').length;
+        globalRuleId = matched && matched === pages.length ? rule_id : '';
+        const flavor = ruleOptions['flavor'].toLowerCase();
+        document.getElementById('flavors').value = flavor.charAt(0).toUpperCase() + flavor.slice(1);
         onFlavorChange();
-        document.getElementById('flavors').value = ruleOptions['flavor'];
 
-        console.log(ruleOptions);
-        if (Object.keys(ruleOptions['pages']).length) {
+        if (pages.length) {
           resetTableAreas();
           resetColumnSeparators();
           for (let page in ruleOptions['pages']) {
+            if (!document.getElementById('include-page-' + page)) {
+              continue;
+            }
             const table_areas = ruleOptions['pages'][page]['table_areas'];
             if (table_areas) {
               let tableAreas = [];
@@ -109,12 +117,12 @@ const onSavedRuleClick = function (e) {
           }
         }
 
-        if (ruleOptions['flavor'].toLowerCase() == 'lattice') {
+        if (flavor == 'lattice') {
           document.getElementById('process-background').value = ruleOptions['process_background'];
           document.getElementById('line-scale').value = ruleOptions['line_scale'];
           document.getElementById('split-text-l').value = ruleOptions['split_text'];
           document.getElementById('flag-size-l').value = ruleOptions['flag_size'];
-        } else if (ruleOptions['flavor'].toLowerCase() == 'stream') {
+        } else if (flavor == 'stream') {
           document.getElementById('row-close-tol').value = ruleOptions['row_close_tol'];
           document.getElementById('col-close-tol').value = ruleOptions['col_close_tol'];
           document.getElementById('split-text-s').value = ruleOptions['split_text'];
@@ -180,7 +188,8 @@ const getRuleOptions = function () {
   ruleOptions['flavor'] = flavor;
 
   if (flavor === null) {
-    alert('Please select a Flavor from Advanced.')
+    alert('Please select a Flavor from Advanced.');
+    return null;
   } else {
     // advanced settings
     switch(flavor.toString().toLowerCase()) {
@@ -204,10 +213,15 @@ const getRuleOptions = function () {
     }
   }
 
-  // table areas and columns for each page
-  for (let page in detectedAreas) {
-    ruleOptions['pages'][page] = {};
+  // Evaluate the filter at submission so drawing a new area includes the page.
+  const onlyWithAreas = $('#only-with-areas').is(':checked');
+  for (const checkbox of document.querySelectorAll('.include-page:checked')) {
+    const page = checkbox.value;
     const selectedAreas = $('#image-{0}'.format(page)).selectAreas('areas');
+    if (onlyWithAreas && !selectedAreas.length) {
+      continue;
+    }
+    ruleOptions['pages'][page] = {};
     const hasColumnSeparator = $('#image-div-{0} > .draggable-column'.format(page)).length > 0;
 
     if (selectedAreas.length > 0) {
@@ -234,6 +248,9 @@ const getRuleOptions = function () {
 // table areas
 
 const renderTableAreas = function (page, tableAreas) {
+  if (!tableAreas) {
+    return;
+  }
   tableAreas = getTableAreasForRender(page, tableAreas);
   $('#image-{0}'.format(page)).selectAreas('add', tableAreas);
 };
@@ -325,6 +342,15 @@ const startJob = function () {
   const loc = window.location.pathname.split('/');
   if (!globalRuleId) {
     ruleOptions = getRuleOptions();
+    if (!ruleOptions) {
+      return;
+    }
+    if (!Object.keys(ruleOptions['pages']).length) {
+      alert($('#only-with-areas').is(':checked')
+        ? 'Draw or detect a table area on a checked page, or turn off the table area filter.'
+        : 'Check at least one page to extract.');
+      return;
+    }
   }
   $.ajax({
     url: '/jobs',
@@ -349,6 +375,10 @@ const debugQtyAreas = function (event, id, areas) {
 };
 
 $(document).ready(function () {
+  // Submit edited pages as a new rule, without changing the saved one.
+  $('.include-page, #only-with-areas').on('change', function () {
+    globalRuleId = '';
+  });
   $('.image-area').selectAreas({
     onChanged: debugQtyAreas
   });
