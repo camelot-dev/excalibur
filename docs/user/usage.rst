@@ -52,6 +52,12 @@ Optionally, you can also add a column on a page by clicking on "Add column" butt
 
 .. note:: The Lattice flavor doesn't need columns so the "Add column" button will be disabled when you select that flavor.
 
+If several pages share a layout, click **Copy selections** above the first page.
+On each destination page, click **Paste from page** and adjust the copied areas
+or columns as needed. Their positions scale to the destination page. If the page
+already has selections, Excalibur asks before replacing them. Changes on one page
+do not change the others.
+
 Finally, you can click on "View and Download Data". This will save the table areas, columns and advanced settings as a preset which can be used in the future on PDFs with similar table structures.
 
 View and download data

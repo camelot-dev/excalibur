@@ -58,10 +58,10 @@ def _blank_pdf():
     return buffer.getvalue()
 
 
-def _upload(client, pdf_bytes, filename):
+def _upload(client, pdf_bytes, filename, pages="1"):
     response = client.post(
         "/files",
-        data={"file-0": (BytesIO(pdf_bytes), filename), "pages": "1"},
+        data={"file-0": (BytesIO(pdf_bytes), filename), "pages": pages},
         content_type="multipart/form-data",
     )
     assert response.status_code == 200
@@ -92,6 +92,7 @@ def test_lattice_extracts_ruled_table(client):
         assert workspace.status_code == 200
         assert b"Workspace - table.pdf" in workspace.data
         assert b"Internal Server Error" not in workspace.data
+        assert b"Copy selections" not in workspace.data
 
         job_id = _start_job(
             client,
@@ -133,6 +134,30 @@ def test_stream_accepts_legacy_tolerance_names(client):
         assert job.status_code == 200
         assert b"Apples" in job.data
         assert b"Please wait while the tables are extracted." not in job.data
+    finally:
+        _remove_upload(file_id)
+
+
+def test_workspace_reuses_an_area_and_columns_across_pages(client):
+    writer = PdfWriter()
+    for _ in range(2):
+        writer.append(BytesIO(_table_pdf()))
+    pdf = BytesIO()
+    writer.write(pdf)
+    file_id = _upload(client, pdf.getvalue(), "repeat.pdf", pages="all")
+    try:
+        workspace = client.get(f"/workspaces/{file_id}")
+        assert workspace.data.count(b"Copy selections") == 2
+        assert workspace.data.count(b"disabled>Paste selections") == 2
+
+        selection = {"table_areas": ["100,730,510,615"], "columns": ["326,406"]}
+        job_id = _start_job(
+            client,
+            file_id,
+            {"flavor": "Stream", "pages": {"1": selection, "2": selection}},
+        )
+        job = client.get(f"/jobs/{job_id}")
+        assert job.data.count(b"Apples") == 2
     finally:
         _remove_upload(file_id)
 

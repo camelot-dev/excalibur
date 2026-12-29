@@ -174,6 +174,12 @@ const isTrue = function (selector) {
   return String($(selector).val()).trim().toLowerCase() === 'true';
 };
 
+const getColumnPositions = function (page) {
+  return $('#image-div-{0} > .draggable-column'.format(page)).map(function () {
+    return $(this).offset().left - $(this).parent().offset().left + $(this).width() / 2;
+  }).get();
+};
+
 const getRuleOptions = function () {
   let ruleOptions = {'pages': {}};
   const flavor = $('#flavors').val();
@@ -217,11 +223,7 @@ const getRuleOptions = function () {
     }
 
     if (hasColumnSeparator) {
-      let selectedSeparators = []
-      $('#image-div-{0} > .draggable-column'.format(page)).each(function (id, col) {
-        selectedSeparators.push(($(col).offset().left - $(col).parent().offset().left) + ($(col).width() / 2));
-      });
-      ruleOptions['pages'][page]['columns'] = getColumnSeparators(page, selectedSeparators);
+      ruleOptions['pages'][page]['columns'] = getColumnSeparators(page, getColumnPositions(page));
     } else {
       ruleOptions['pages'][page]['columns'] = null;
     }
@@ -301,6 +303,54 @@ const resetColumnSeparators = function () {
 const clearSelections = function () {
   resetTableAreas();
   resetColumnSeparators();
+};
+
+// Keep a snapshot in the workspace, relative to the source preview's dimensions.
+let copiedSelections = null;
+
+const copySelections = function (button) {
+  const page = button.dataset.page;
+  const image = $('#image-' + page);
+  const areas = image.selectAreas('areas');
+  const columns = getColumnPositions(page);
+  if (!areas.length && !columns.length) {
+    alert('Select a table area or add a column before copying.');
+    return;
+  }
+  const width = image.width();
+  const height = image.height();
+  copiedSelections = {
+    areas: areas.map(area => ({
+      x: area.x / width, y: area.y / height,
+      width: area.width / width, height: area.height / height
+    })),
+    columns: columns.map(x => x / width)
+  };
+  $('.paste-selections').text('Paste from page ' + page).prop('disabled', false);
+};
+
+const pasteSelections = function (button) {
+  const page = button.dataset.page;
+  const image = $('#image-' + page);
+  const columns = $('#image-div-' + page + ' > .draggable-column');
+  if ((columns.length || image.selectAreas('areas').length) &&
+      !confirm('Replace the table areas and columns on page ' + page + '?')) {
+    return;
+  }
+
+  const width = image.width();
+  const height = image.height();
+  image.selectAreas('reset');
+  columns.remove();
+  if (copiedSelections.areas.length) {
+    image.selectAreas('add', copiedSelections.areas.map(area => ({
+      x: Math.round(area.x * width), y: Math.round(area.y * height),
+      width: Math.round(area.width * width), height: Math.round(area.height * height)
+    })));
+  }
+  copiedSelections.columns.forEach(x => addColumnSeparator(page, x * width, true));
+  // A saved rule cannot represent the newly edited target page.
+  globalRuleId = '';
 };
 
 // flavor select
