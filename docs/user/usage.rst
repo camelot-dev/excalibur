@@ -29,6 +29,10 @@ Clicking on "Upload" or "Extract Again" will take you to a **Workspace**.
     :scale: 40%
     :align: center
 
+All previewed pages are checked by default. Uncheck a page below its thumbnail to leave it out of the extraction. An unchecked page stays visible so you can include it again.
+
+To skip pages without a table area, enable **Only extract checked pages with table areas**. Draw an area on a checked page or use **Autodetect Tables** to include it. With this filter off, Excalibur searches the whole page when no area is drawn.
+
 Here you can select table areas by clicking and dragging across a PDF page's image. You can also tweak Camelot's `advanced settings`_. Let's extract the table from this `PDF file`_ as an example:
 
 .. _advanced settings: https://camelot-py.readthedocs.io/en/master/user/advanced.html

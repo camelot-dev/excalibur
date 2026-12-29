@@ -35,12 +35,12 @@ def client(monkeypatch):
     return application.test_client()
 
 
-def _table_pdf():
+def _table_pdf(item="Apples"):
     buffer = BytesIO()
     document = SimpleDocTemplate(buffer, pagesize=letter)
     rows = [
         ["Item", "Qty", "Price"],
-        ["Apples", "2", "1.50"],
+        [item, "2", "1.50"],
         ["Pears", "5", "2.00"],
         ["Total", "", "11.50"],
     ]
@@ -58,10 +58,10 @@ def _blank_pdf():
     return buffer.getvalue()
 
 
-def _upload(client, pdf_bytes, filename):
+def _upload(client, pdf_bytes, filename, pages="1"):
     response = client.post(
         "/files",
-        data={"file-0": (BytesIO(pdf_bytes), filename), "pages": "1"},
+        data={"file-0": (BytesIO(pdf_bytes), filename), "pages": pages},
         content_type="multipart/form-data",
     )
     assert response.status_code == 200
@@ -110,6 +110,32 @@ def test_lattice_extracts_ruled_table(client):
         assert b"Apples" in job.data
         assert b"Pears" in job.data
         assert b"11.50" in job.data
+    finally:
+        _remove_upload(file_id)
+
+
+def test_workspace_can_extract_a_subset_of_previewed_pages(client):
+    writer = PdfWriter()
+    for item in ("Apples", "Oranges"):
+        writer.append(BytesIO(_table_pdf(item)))
+    pdf = BytesIO()
+    writer.write(pdf)
+    file_id = _upload(client, pdf.getvalue(), "two.pdf", pages="all")
+    try:
+        workspace = client.get(f"/workspaces/{file_id}")
+        for page in (1, 2):
+            assert f'id="include-page-{page}" checked'.encode() in workspace.data
+        assert b'id="only-with-areas"' in workspace.data
+
+        # An included page with no drawn area still gets whole-page detection.
+        job_id = _start_job(
+            client,
+            file_id,
+            {"flavor": "Lattice", "pages": {"2": {"table_areas": None}}},
+        )
+        job = client.get(f"/jobs/{job_id}")
+        assert b"Oranges" in job.data
+        assert b"Apples" not in job.data
     finally:
         _remove_upload(file_id)
 
