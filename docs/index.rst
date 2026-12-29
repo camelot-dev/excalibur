@@ -42,6 +42,12 @@ And then start the webserver using::
 
 That's it! Now you can go to http://localhost:5000 and start extracting tabular data from your PDFs.
 
+To serve Excalibur under a subdirectory, set ``web_server_subpath = /tools/pdf``
+in the ``[webserver]`` section of ``excalibur.cfg`` and restart the server.
+Open http://localhost:5000/tools/pdf/. If you use a reverse proxy, forward the
+full path including the prefix. The ``EXCALIBUR_WEB_SUBPATH`` environment
+variable overrides the setting. Leave it empty or set it to ``/`` to use the root.
+
 1. **Upload** a PDF and enter the page numbers you want to extract tables from.
 
 2. Go to each page and select the table by drawing a box around it. (You can choose to skip this step since Excalibur can automatically detect tables on its own. Click on "**Autodetect tables**" to see what Excalibur sees.)

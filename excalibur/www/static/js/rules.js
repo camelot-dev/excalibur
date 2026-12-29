@@ -25,7 +25,7 @@ $(document).ready(function () {
       data.append('file-' + i, file);
     });
     $.ajax({
-      url: '/rules',
+      url: appRoot + 'rules',
       type: 'POST',
       cache: false,
       contentType: false,

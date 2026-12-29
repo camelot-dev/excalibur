@@ -18,7 +18,7 @@
         <h4>Extracted Data</h4>
       </div>
       <div class="col-md-6 col-sm-6 col-xs-12">
-          <form action="/download" method="post" id="download-form">
+          <form action="{{ url_for('views.download') }}" method="post" id="download-form">
             <label for="format" class="form-label">Download</label>
             <div class="input-group mb-3">
               <select class="form-select" name="format" id="format">

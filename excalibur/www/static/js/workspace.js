@@ -74,7 +74,7 @@ const onSavedRuleClick = function (e) {
   const rule_id = e.getAttribute('data-rule-id');
   globalRuleId = rule_id;
   $.ajax({
-    url: '/rules/{0}'.format(rule_id),
+    url: appRoot + 'rules/' + rule_id,
     type: 'GET',
     success: function (data) {
       if (data['message'] == 'Rule not found') {
@@ -327,7 +327,7 @@ const startJob = function () {
     ruleOptions = getRuleOptions();
   }
   $.ajax({
-    url: '/jobs',
+    url: appRoot + 'jobs',
     data: {
       file_id: loc[loc.length - 1],
       rule_id: globalRuleId,
@@ -335,8 +335,7 @@ const startJob = function () {
     },
     type: 'POST',
     success: function (data) {
-      const redirectUrl = '{0}//{1}/jobs/{2}'.format(window.location.protocol, window.location.host, data['job_id']);
-      window.location.replace(redirectUrl);
+      window.location.replace(appRoot + 'jobs/' + data['job_id']);
     },
     error: function (error) {
       console.error(error);

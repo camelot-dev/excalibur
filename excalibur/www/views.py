@@ -112,10 +112,12 @@ def workspaces(file_id):
     filedims, imagedims, detected_areas = ("null" for i in range(3))
     if file.has_image:
         imagepaths = json.loads(file.imagepaths)
+        static_dir = os.path.join(conf.PROJECT_ROOT, "www", "static")
         for page in imagepaths:
-            imagepaths[page] = imagepaths[page].replace(
-                os.path.join(conf.PROJECT_ROOT, "www"), ""
+            filename = os.path.relpath(imagepaths[page], static_dir).replace(
+                os.sep, "/"
             )
+            imagepaths[page] = url_for("static", filename=filename)
         filedims = file.filedims
         imagedims = file.imagedims
         detected_areas = file.detected_areas

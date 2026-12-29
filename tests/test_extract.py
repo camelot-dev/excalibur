@@ -288,3 +288,56 @@ def test_download_rejects_unknown_format(client, fmt):
 def test_download_unknown_job_is_404(client):
     response = client.post("/download", data={"job_id": "nope", "format": "csv"})
     assert response.status_code == 404
+
+
+def test_web_subpath_from_config_and_environment(monkeypatch):
+    monkeypatch.delenv("EXCALIBUR_WEB_SUBPATH", raising=False)
+    monkeypatch.setitem(conf.conf["webserver"], "web_server_subpath", "tools/pdf/")
+    client = create_app(conf).test_client()
+    assert client.get("/tools/pdf/").location == "/tools/pdf/files"
+    assert client.get("/tools/pdf/static/css/base.css").status_code == 200
+    assert client.get("/static/css/base.css").status_code == 404
+
+    monkeypatch.setenv("EXCALIBUR_WEB_SUBPATH", "/")
+    client = create_app(conf).test_client()
+    assert client.get("/").location == "/files"
+    assert client.get("/tools/pdf/").status_code == 404
+
+
+def test_extract_under_web_subpath(client, monkeypatch):
+    monkeypatch.setenv("EXCALIBUR_WEB_SUBPATH", "/tools/pdf")
+    mounted = create_app(conf).test_client()
+    response = mounted.post(
+        "/tools/pdf/files",
+        data={"file-0": (BytesIO(_table_pdf()), "table.pdf"), "pages": "1"},
+        content_type="multipart/form-data",
+    )
+    file_id = response.get_json()["file_id"]
+    try:
+        workspace = mounted.get(f"/tools/pdf/workspaces/{file_id}")
+        assert b'href="/tools/pdf/rules"' in workspace.data
+        assert b'src="/tools/pdf/static/js/workspace.js"' in workspace.data
+        image = f"/tools/pdf/static/uploads/{file_id}/page-1.png"
+        assert image.encode() in workspace.data
+        assert mounted.get(image).mimetype == "image/png"
+
+        response = mounted.post(
+            "/tools/pdf/jobs",
+            data={
+                "file_id": file_id,
+                "rule_id": "",
+                "rule_options": json.dumps(_LATTICE_RULE),
+            },
+        )
+        job_id = response.get_json()["job_id"]
+        job = mounted.get(f"/tools/pdf/jobs/{job_id}")
+        assert b'action="/tools/pdf/download"' in job.data
+        for path in ("files", "jobs"):
+            listing = mounted.get(f"/tools/pdf/{path}")
+            assert f'href="/tools/pdf/jobs/{job_id}"'.encode() in listing.data
+        download = mounted.post(
+            "/tools/pdf/download", data={"job_id": job_id, "format": "csv"}
+        )
+        assert b"Apples" in download.data
+    finally:
+        _remove_upload(file_id)
