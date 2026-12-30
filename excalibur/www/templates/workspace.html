@@ -63,6 +63,12 @@
                 <div class="col-md-3 col-sm-3 col-xs-3">
                   <button type="button" class="btn btn-primary w-100 add-separator mt-1" onclick="onAddSeparatorClick(this)" data-page="{{ page }}" disabled><i class="fas fa-columns me-2"></i>Add column</button>
                 </div>
+                {% if imagepaths|length > 1 %}
+                  <div class="col-auto">
+                    <button type="button" class="btn btn-outline-secondary mt-1 copy-selections" data-page="{{ page }}" onclick="copySelections(this)">Copy selections</button>
+                    <button type="button" class="btn btn-outline-secondary mt-1 paste-selections" data-page="{{ page }}" onclick="pasteSelections(this)" disabled>Paste selections</button>
+                  </div>
+                {% endif %}
               </div>
               <div class="row mx-0 mb-2">
                 <div class="col-md-12 col-sm-12 col-xs-12 position-relative">
