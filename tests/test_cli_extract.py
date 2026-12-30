@@ -150,6 +150,28 @@ def test_rule_kwargs_rename_legacy_stream_options(flavor):
     ]
 
 
+@pytest.mark.parametrize(
+    ("columns", "expected"),
+    [
+        (["125,200,405,480"], ["125,200", "405,480", "125,200,405,480"]),
+        (["125,200"], ["125,200", "", "125,200"]),
+        (["125", "405", "480"], ["125", "405", "480"]),
+        ([], None),
+        (None, None),
+    ],
+)
+def test_stream_columns_for_copied_table_areas(columns, expected):
+    # A full-width bottom area was drawn before two side-by-side top areas.
+    selection = {
+        "table_areas": ["20,670,575,610", "20,730,290,675", "300,730,575,675"],
+        "columns": columns.copy() if columns is not None else None,
+    }
+    rule = {"flavor": "Stream", "pages": {"1": selection, "2": selection}}
+    actual = [opts.get("columns") for _, opts in read_pdf_kwargs(rule)]
+    assert actual == [expected, expected]
+    assert selection["columns"] == columns
+
+
 def test_rule_kwargs_drop_columns_for_lattice():
     rule = dict(LATTICE_RULE, pages={"1": {"columns": ["100,200"]}})
     [(_, kwargs)] = read_pdf_kwargs(rule)
